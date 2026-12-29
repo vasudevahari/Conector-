@@ -20,17 +20,8 @@ function iceConfig() {
   }
   return servers;
 }
-function createOrbit(password=process.env.ORBIT_PASSWORD) {
+function createOrbit() {
   const rooms = new Map();
-  // Optional private deployment. The Android socket joins only an existing one-use room.
-  const cookie='orbit_session='+crypto.randomBytes(32).toString('hex');
-  function authorized(req) {
-    if(!password)return true;
-    const expected=Buffer.from('Basic '+Buffer.from('orbit:'+password).toString('base64'));
-    const presented=Buffer.from(req.headers.authorization||'');
-    return (req.headers.cookie||'').split(/;\s*/).includes(cookie) ||
-      (expected.length===presented.length && crypto.timingSafeEqual(expected,presented));
-  }
   const server = http.createServer((req,res)=>{
     res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' wss: ws:; img-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
     res.setHeader('Referrer-Policy','no-referrer');
@@ -40,8 +31,6 @@ function createOrbit(password=process.env.ORBIT_PASSWORD) {
     if(!['GET','HEAD'].includes(req.method)) return res.writeHead(405).end();
     const url=req.url.split('?')[0];
     if(url==='/healthz') return res.writeHead(200,{'Content-Type':'text/plain'}).end('ok');
-    if(!authorized(req))return res.writeHead(401,{'WWW-Authenticate':'Basic realm="Orbit"'}).end('Sign in to Orbit');
-    if(password && (url==='/'||url==='/index.html'))res.setHeader('Set-Cookie',cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict');
     const name=url==='/'?'index.html':url.slice(1), isAPK=url==='/Orbit.apk';
     if(!isAPK && (!/^[\w.-]+$/.test(name)||!types[path.extname(name)])) return res.writeHead(404).end();
     const file=isAPK?apk:path.join(web,name);
@@ -87,7 +76,7 @@ function createOrbit(password=process.env.ORBIT_PASSWORD) {
         const {id,role:r}=msg;
         if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id))return s.close(1008,'Bad code');
         role=r;clearTimeout(timeout);
-        if(r==='mac' && req.headers.origin && authorized(req) && !rooms.has(id)){
+        if(r==='mac' && req.headers.origin && !rooms.has(id)){
           room={id,mac:s}; rooms.set(id,room);
           room.timer=setTimeout(()=>finish(room,'Expired'),inviteMs);
           tell(s,{type:'ready',life:inviteMs});

@@ -44,9 +44,9 @@ Tested on this Mac with Chrome and an Android 15 ARM64 emulator. The test used a
 | Text sharing in both directions | Passed |
 | Simulated rear camera and Android screen sharing | Video received in Chrome |
 | Stop sharing, disconnect, new invitation | Passed |
-| Private site sign-in and QR pairing | Passed |
+| Web page and APK access without login | Passed |
 | SMS draft preview | Opened and cancelled without sending |
-| Server routes, room isolation, malformed requests and private mode | Four automated tests passed |
+| Server routes, room isolation, malformed requests and password-free access | Four automated tests passed |
 
 The scanner opened on the emulator. Optical scanning on physical hardware, Safari, real notification replies, media playback, audible ringing, a hosted HTTPS service and separate networks with TURN have not been verified. This is a personal test build.
 

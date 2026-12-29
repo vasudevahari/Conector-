@@ -8,15 +8,15 @@ The project includes a Dockerfile. These steps use [Render Web Services](https:/
 
 1. Unzip the project on your Mac. Create a private Git repository containing the **contents of Orbit**. Keep Dockerfile, package.json, package-lock.json, mac-web, server and install at the repository root. Include the signed file at `install/Orbit.apk`. Keep the separate work directory and signing files off the server.
 2. In Render, choose **New → Web Service**, connect that repository and select **Docker**. If the repository contains the Orbit folder itself, set the service root directory to `Orbit`. The included [Dockerfile](https://render.com/docs/docker) defines the build and start commands.
-3. Use one instance. Set the health check path to `/healthz`. Set the environment variable `ORBIT_PASSWORD` to a long unique password for your private site. Leave it out only if you want other people to be able to download the APK and start their own sessions.
-4. Review your hosting plan and select **Deploy**. After the build finishes, open the HTTPS address the host supplies. For a private site, sign in with the username `orbit` and the password you chose.
+3. Use one instance. Set the health check path to `/healthz`. Anyone with the URL can open the site and download the APK. Pairing still requires approval on the phone.
+4. Review your hosting plan and select **Deploy**. After the build finishes, open the HTTPS address the host supplies.
 5. Confirm that the site displays a QR code. Opening `/healthz` at the same address should show `ok`.
 
 **Alternative Node host.** Use Node 22 or newer, build with `npm ci --omit=dev`, start with `npm start`, and set `HOST=0.0.0.0`. The service respects the provider’s PORT. Route HTTPS and secure WebSockets on `/pair` to the same instance. A static-only site cannot run the pairing service. If a proxy changes the Host header, set `PUBLIC_ORIGIN` to the exact public origin including https, without a trailing slash.
 
 ## 2. Install the phone app
 
-1. On your Android phone, open the same trusted HTTPS address. Sign in if prompted. Tap **Get Android app** to download `Orbit.apk`. Another option is to copy the original APK to your phone’s Downloads folder using an existing file-transfer method.
+1. On your Android phone, open the same trusted HTTPS address. Tap **Get Android app** to download `Orbit.apk`. Another option is to copy the original APK to your phone’s Downloads folder using an existing file-transfer method.
 2. Open **Files → Downloads → Orbit.apk** and follow the Android installer. This is a self-signed personal build outside Google Play. Only install the copy you trust, keep Play Protect enabled and respect any device or family restrictions. If Android requests permission for the download source, review the [Android installation guidance](https://support.google.com/android/answer/9457058) before continuing. Turn off any temporary installation permission afterward.
 3. Open Orbit. You can decline notification access and still transfer files. The QR scanner and camera stream use the camera permission. Screen sharing asks separately each time.
 
@@ -33,7 +33,7 @@ The APK targets Android 16 and supports Android 9 or newer. Its SHA-256 is recor
 
 The initial website and pairing connection require internet access. The devices can then communicate directly on many networks. Some cellular, school, office or guest networks block a direct link.
 
-For reliability across those networks, use a [TURN relay](https://webrtc.org/getting-started/turn-server) compatible with shared-secret, time-limited credentials. Set `TURN_URL` to a single TURN URI supplied by your provider and `TURN_SECRET` to the matching shared secret in the hosting dashboard. Keep the secret out of the web code and APK. Protect your deployment with ORBIT_PASSWORD and configure relay usage limits before enabling paid relay traffic. If the provider supplies static usernames and passwords only, this configuration will need a different provider or a server change.
+For reliability across those networks, use a [TURN relay](https://webrtc.org/getting-started/turn-server) compatible with shared-secret, time-limited credentials. Set `TURN_URL` to a single TURN URI supplied by your provider and `TURN_SECRET` to the matching shared secret in the hosting dashboard. Keep the secret out of the web code and APK. Configure relay access controls and usage limits before enabling paid relay traffic. If the provider supplies static usernames and passwords only, this configuration will need a different provider or a server change.
 
 After changing server settings, redeploy and pair again. On separate networks, try a small file first. The Mac dashboard shows **Direct link** or **Via relay** when browser connection statistics are available.
 

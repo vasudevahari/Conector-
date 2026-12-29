@@ -4,8 +4,8 @@ const assert=require('node:assert/strict');
 const {WebSocket}=require('ws');
 const {createOrbit}=require('../index.cjs');
 
-async function service(t,password){
-  const s=createOrbit(password||"");
+async function service(t){
+  const s=createOrbit();
   s.listen(0,'127.0.0.1');await once(s,'listening');
   const base='http://127.0.0.1:'+s.address().port,open=[];
   t.after(()=>{for(const w of open)w.terminate();s.close()});
@@ -45,17 +45,16 @@ test('Rejects malformed IDs, unknown rooms and malformed signal envelopes',async
   const phone=join('phone');await read(phone);
   const close=once(phone,'close');phone.send('{"body":"unsigned"}');assert.equal((await close)[0],1008);
 });
-test('A private deployment restricts the website, APK and invitation creation',async t=>{
-  const {base,join}=await service(t,'example-only');
-  assert.equal((await fetch(base)).status,401);
-  assert.equal((await fetch(base+'/Orbit.apk')).status,401);
-  assert.equal((await fetch(base+'/healthz')).status,200);
-  assert.equal((await once(join('mac'),'close'))[0],1008);
-  const headers={authorization:'Basic '+Buffer.from('orbit:example-only').toString('base64')};
-  const res=await fetch(base,{headers});
-  assert.equal(res.status,200);
-  const cookie=res.headers.get('set-cookie').split(';')[0];
-  const w=new WebSocket(base.replace('http','ws')+'/pair',{origin:base,headers:{cookie}});
-  await once(w,'open');w.send(JSON.stringify({role:'mac',id:'e'.repeat(32)}));
-  assert.equal((await read(w)).type,'ready');w.close();
+test('Legacy deployment passwords do not prompt or block pairing',async t=>{
+  const prior=process.env.ORBIT_PASSWORD;
+  process.env.ORBIT_PASSWORD='example-only';
+  t.after(()=>{if(prior===undefined)delete process.env.ORBIT_PASSWORD;else process.env.ORBIT_PASSWORD=prior});
+  const {base,join}=await service(t);
+  for(const path of ['/','/Orbit.apk']){
+    const res=await fetch(base+path,{method:'HEAD'});
+    assert.equal(res.status,200);
+    assert.equal(res.headers.get('www-authenticate'),null);
+    assert.equal(res.headers.get('set-cookie'),null);
+  }
+  assert.equal((await read(join('mac'))).type,'ready');
 });
