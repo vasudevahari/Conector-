@@ -1,0 +1,9 @@
+{
+  "name": "orbit-link",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pair a Mac browser with the Orbit Android companion",
+  "engines": {"node": ">=22"},
+  "scripts": {"start":"node server/index.cjs", "test":"node --test server/test/*.test.cjs"},
+  "dependencies": {"ws":"8.23.4"}
+}
