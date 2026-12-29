@@ -24,7 +24,7 @@
 <section id="dash" hidden>
 <aside><div class="unit"><div class="mobile"><i data-i="smartphone"></i></div><div><h3 id="model">Android</h3><span class="online">Connected</span></div></div>
 <div class="readout"><span id="power">Reading battery…</span><span id="route">Encrypted</span></div>
-<nav id="tabs">
+<button id="stopSync" hidden class="btn">Text sync on · Stop</button><nav id="tabs">
 <button data-tab="files" class="chosen"><i data-i="folder-open"></i>File transfer</button>
 <button data-tab="clip"><i data-i="clipboard"></i>Clipboard</button>
 <button data-tab="mirror"><i data-i="monitor-play"></i>Screen & camera</button>
@@ -33,18 +33,23 @@
 <p class="hint"><i data-i="shield-check"></i>Encrypted connection</p>
 </aside>
 <div class="paper panel">
-<article id="files"><h2>File transfer</h2><p>Send files to your phone or receive them from Orbit on Android.</p>
+<article id="files"><h2>File transfer</h2><p>Drop photos, video, audio or documents here. Preview supported media from Android before saving.</p>
 <div id="drop"><i data-i="cloud-upload"></i><h3>Drop files here</h3><p>Up to 100 MB per file</p><button class="btn primary" id="choose">Choose files</button><input id="file" type="file" hidden multiple></div>
 <h3>This session</h3><div id="transfers" class="feed"><p>Files you share will appear here.</p></div></article>
-<article id="clip" hidden><h2>Clipboard</h2><p>Share text or links. You choose what gets copied on each device.</p>
+<article id="clip" hidden><h2>Clipboard</h2><p>Copy text, then return to Orbit on both devices to paste it. Use File transfer for photos, video and audio.</p>
+<div class="syncBox"><h3>Automatic text sync</h3><p>New copied text replaces the other clipboard. Pause before copying passwords or private information. No synced text history is saved.</p>
+<div class="bar"><button id="syncButton" class="btn primary">Enable text sync</button><p id="syncStatus" role="status">Off for this session.</p></div></div>
+<h3>Manual text sharing</h3>
 <textarea id="note" maxlength="7000" placeholder="Type or paste something to send…" aria-label="Text for phone"></textarea>
 <div class="bar"><button class="btn primary" id="sendNote"><i data-i="send"></i>Send to phone</button></div>
-<h3>From your phone</h3><div class="feed" id="notes"><p>Use Send text in the Android app to share a note.</p></div></article>
+<h3>From your phone</h3><div class="feed" id="notes"><p>Use Send text manually in the Android app to share a note.</p></div></article>
 <article id="mirror" hidden><h2>Screen & camera</h2><p>Start sharing from the Android app. Approve each session on your phone.</p>
 <div class="viewer" id="viewer"><video autoplay muted playsinline id="video" hidden></video><div id="vidHint"><i data-i="monitor-smartphone"></i><h3>Ready to view</h3><p>On your phone, tap Share screen or Share camera.</p></div></div>
 <div class="bar"><button class="btn" id="full" disabled><i data-i="expand"></i>Full screen</button><button id="stop" class="btn danger" disabled>Stop sharing</button></div></article>
-<article id="alerts" hidden><h2>Notifications</h2><p>Only new alerts you allow on your phone appear here. Disconnecting clears this list.</p>
-<div class="bar"><button id="clear" class="btn">Clear list</button></div><div id="notices" class="feed"></div></article>
+<article id="alerts" hidden><h2>Notifications</h2><p>Turn on Share notifications in Orbit on Android. Private or restricted alerts may be hidden.</p>
+<p id="alertStatus">Waiting for phone approval.</p>
+<input type="search" id="searchAlerts" placeholder="Search by app or message" aria-label="Search notifications">
+<div class="bar"><button class="btn primary" id="banners">Enable Mac banners</button><button id="clear" class="btn">Clear list</button></div><div id="notices" class="feed"></div></article>
 <article id="controls" hidden><h2>Phone controls</h2><p>Manage playback and locate your connected phone.</p>
 <section class="control"><h3>Media playback</h3><p>Start a song or video on your Android first.</p><div class="player">
 <button aria-label="Previous" data-cmd="previous"><i data-i="skip-back"></i></button><button aria-label="Play or pause" data-cmd="toggle"><i data-i="play"></i><i data-i="pause"></i></button><button aria-label="Next" data-cmd="next"><i data-i="skip-forward"></i></button></div></section>

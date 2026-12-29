@@ -1,4 +1,4 @@
-# Orbit
+# Orbit 1.1
 
 Orbit pairs an Android phone with a Mac browser. The Mac runs the web app. Android runs the signed companion APK. One Node service serves the website, the APK download and the WebSocket pairing endpoint.
 
@@ -14,11 +14,11 @@ Orbit pairs an Android phone with a Mac browser. The Mac runs the web app. Andro
 ## Using the connection
 
 - Send one or more files from your Mac. Choose the save location on Android. Each file can be up to 100 MiB.
-- Use **Send file** on Android to return a file. Click **Save** in the Mac tab before disconnecting. The tab holds up to 200 MiB of received files per session.
-- Use **Clipboard** to share selected text and links. Tap **Copy received text** on the phone or **Copy** on the Mac. Orbit does not monitor your system clipboard.
+- Use **Send file** on Android to return a file. Preview supported images, video and audio in the Mac tab. Click **Save** before disconnecting. The tab holds up to 200 MiB of received files per session.
+- Open **Clipboard → Enable text sync** in Chrome and approve on Android. With both Orbit windows focused, newly copied plain text transfers automatically. If you copy elsewhere, return to Orbit on that device and bring the receiving Orbit window forward. Then paste in the destination app. Stop sync before copying secrets. Filters for sensitive text and 4–8 digit numbers are imperfect. The limit is 7,000 characters. Automatic clips are not added to the manual note history.
 - Start **Share screen** or **Share camera** on Android. The Mac can view and stop the stream. There is no remote input or microphone audio. Keep Orbit visible during camera sharing.
 - **Phone controls** includes battery status, a short ringtone, media buttons and an SMS draft that you review on Android. A compatible player or Messages app is required.
-- **Share notifications** is optional. Android must grant access. Orbit forwards new eligible alerts only during the enabled session. Supported replies need approval on Android. Some devices restrict this permission for manually installed apps. Leave the feature off if access is unavailable.
+- **Share notifications** is optional. Android must grant access. Orbit shares up to 80 eligible current alerts and subsequent updates during the session. Use the search box to filter them. Optional Mac banners show the app name. Supported replies need approval on Android. Some devices restrict this permission for manually installed apps. Leave the feature off if access is unavailable.
 
 ## Privacy and limits
 
@@ -28,9 +28,11 @@ The phone and browser authenticate signaling messages using a one-time secret fr
 
 Sensitive alerts can still appear despite filtering. Turn sharing off before handling private information. Disconnecting clears the active dashboard, while saved files, copied text and previously sent replies remain. Closing the Android app, background restrictions or locking the screen may interrupt sharing.
 
-Orbit does not supply Apple Continuity services, cellular call audio, remote touch input, automatic photo or clipboard syncing, persistent pairing or a system-wide macOS webcam. The camera appears inside the Orbit tab.
+Orbit does not supply Apple Continuity services, cellular call audio, remote touch input, background clipboard monitoring, automatic photo syncing, persistent pairing or a system-wide macOS webcam. The camera appears inside the Orbit tab.
 
 ## Verification
+
+The table includes baseline checks from 1.0. Version 1.1 adds focused clipboard sync, media previews and a searchable notification inbox. The browser UI tests for notification events and media previews use synthetic data.
 
 Tested on this Mac with Chrome and an Android 15 ARM64 emulator. The test used a loopback port forward for the pairing service, a QR image imported into Orbit and a direct WebRTC link.
 
@@ -46,7 +48,7 @@ Tested on this Mac with Chrome and an Android 15 ARM64 emulator. The test used a
 | Stop sharing, disconnect, new invitation | Passed |
 | Web page and APK access without login | Passed |
 | SMS draft preview | Opened and cancelled without sending |
-| Server routes, room isolation, malformed requests and password-free access | Four automated tests passed |
+| Server routes, room isolation, malformed requests and password-free access | Five automated tests passed |
 
 The scanner opened on the emulator. Optical scanning on physical hardware, Safari, real notification replies, media playback, audible ringing, a hosted HTTPS service and separate networks with TURN have not been verified. This is a personal test build.
 

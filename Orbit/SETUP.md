@@ -14,7 +14,9 @@ The project includes a Dockerfile. These steps use [Render Web Services](https:/
 
 **Alternative Node host.** Use Node 22 or newer, build with `npm ci --omit=dev`, start with `npm start`, and set `HOST=0.0.0.0`. The service respects the provider’s PORT. Route HTTPS and secure WebSockets on `/pair` to the same instance. A static-only site cannot run the pairing service. If a proxy changes the Host header, set `PUBLIC_ORIGIN` to the exact public origin including https, without a trailing slash.
 
-## 2. Install the phone app
+## 2. Install or update the phone app
+
+For version 1.1, install the new APK over the original app and refresh the Mac tab. Both sides must be updated for automatic sync.
 
 1. On your Android phone, open the same trusted HTTPS address. Tap **Get Android app** to download `Orbit.apk`. Another option is to copy the original APK to your phone’s Downloads folder using an existing file-transfer method.
 2. Open **Files → Downloads → Orbit.apk** and follow the Android installer. This is a self-signed personal build outside Google Play. Only install the copy you trust, keep Play Protect enabled and respect any device or family restrictions. If Android requests permission for the download source, review the [Android installation guidance](https://support.google.com/android/answer/9457058) before continuing. Turn off any temporary installation permission afterward.
@@ -26,8 +28,8 @@ The APK targets Android 16 and supports Android 9 or newer. Its SHA-256 is recor
 
 1. Start with both devices on the same Wi-Fi with internet access. Open the deployed website in Chrome on your Mac.
 2. On Android, tap **Scan QR code** in Orbit. Scan the code on the Mac. Check the web address and the four matching characters, then tap **Connect**.
-3. Send a short text in each direction. Send a small file, save it on Android, then send it back. Click **Save** in the Mac tab.
-4. Try screen sharing from the phone. Stop it from the Mac. Disconnect when finished.
+3. Open **Clipboard → Enable text sync**, grant Chrome clipboard access, then approve on your phone. Copy a short phrase, return to Orbit on each device and paste on the other device. Sync ends on disconnect. Pause before copying secrets. Send a small file, save it on Android, then send it back. Click **Save** in the Mac tab.
+4. To mirror alerts, enable **Share notifications** on Android and approve access. Open **Notifications** on your Mac to search current alerts or enable optional Mac banners. Try screen sharing from the phone. Stop it from the Mac. Disconnect when finished.
 
 ## 4. Pair across different networks
 

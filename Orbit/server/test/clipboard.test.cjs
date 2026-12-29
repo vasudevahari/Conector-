@@ -1,0 +1,27 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+test('Clipboard sync respects approval, focus and stopping, skips existing text and suppresses echoes',async t=>{
+ const {clipboard}=await import('../../mac-web/sync.js');
+ const events=new EventTarget(),cb=new EventTarget(),button={},label={},messages=[];
+ let focused=true,value='before consent';
+ const original=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+ Object.defineProperty(globalThis,'navigator',{value:{clipboard:cb},configurable:true});
+ globalThis.window=events;
+ globalThis.document={hasFocus:()=>focused};
+ cb.readText=async()=>value;
+ cb.writeText=async v=>value=v;
+ const sync=clipboard(button,label,o=>messages.push(o));
+ t.after(()=>{sync.reset();delete globalThis.window;delete globalThis.document;
+  if(original)Object.defineProperty(globalThis,'navigator',original);else delete globalThis.navigator});
+ const tick=async()=>{cb.dispatchEvent(new Event('clipboardchange'));await new Promise(r=>setImmediate(r))};
+ sync.receive({t:'features',sync:true});
+ await button.onclick();await tick();
+ assert.deepEqual(messages,[{t:'syncRequest'}]);
+ sync.receive({t:'sync',enabled:true});await tick();assert.equal(messages.length,1);
+ focused=false;value='a new note';await tick();assert.equal(messages.length,1);
+ focused=true;await tick();assert.deepEqual(messages.pop(),{t:'clip',text:value});
+ focused=false;sync.receive({t:'clip',text:'phone note'});assert.equal(value,'a new note');
+ focused=true;await tick();await tick();assert.equal(value,'phone note');assert.equal(messages.length,1);
+ value='verification code 123456';await tick();assert.equal(messages.length,1);
+ await button.onclick();value='after pause';await tick();assert.equal(messages.at(-1).t,'syncOff');
+});

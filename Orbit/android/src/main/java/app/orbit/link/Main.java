@@ -25,6 +25,11 @@ public class Main extends Activity {
     static final int SCAN=1,IMAGE=2,FILE=3,SAVE=4,SCREEN=5,CAMERA=6,POST=7;
     final int ink=0xff1b192d,sub=0xff66647d,purple=0xff6744e9,lite=0xffede9ff;
     Peer peer;
+    Sync sync;
+    public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        if(focused&&sync!=null)sync.check();
+    }
     Transfer transfer;
     LinearLayout root;
     ScrollView scroll;
@@ -145,7 +150,7 @@ public class Main extends Activity {
             .setOnCancelListener(d->no.run()).show();
     }
     void opened(){
-        transfer=new Transfer(this);reset();
+        transfer=new Transfer(this);reset();peer.send(packet("features","sync",true));
         label(root,"Mac connected",30,ink,24).setTypeface(Typeface.DEFAULT_BOLD);
         label(root,peer.host,14,0xff147661,5);
         Button off=button(root,"Disconnect",false,()->disconnect("Session ended."));
@@ -154,7 +159,8 @@ public class Main extends Activity {
         label(files,"Files & clipboard",20,ink,0);
         fileStatus=label(files,"Choose a file up to 100 MB.",14,sub,6);
         button(files,"Send file",true,()->picker(FILE,"*/*"));
-        button(files,"Send text",false,this::note);
+        sync=new Sync(this,files);
+        button(files,"Send text manually",false,this::note);
         inbox=label(files,"Text from your Mac will appear here.",14,sub,16);inbox.setTextIsSelectable(true);
         button(files,"Copy received text",false,()->{
             if(inbox.getTag()==null){tip("No text received yet.");return;}
@@ -169,7 +175,7 @@ public class Main extends Activity {
         cameraButton=button(stream,"Share camera",false,()->askCamera(CAMERA));
         stopButton=button(stream,"Stop sharing",true,this::stopVideo);stopButton.setVisibility(View.GONE);
         LinearLayout alerts=card();label(alerts,"Notifications",20,ink,0);
-        alertState=label(alerts,"Sharing is off. Only new alerts are sent.",14,sub,6);
+        alertState=label(alerts,"Sharing is off. Enable to show current and new alerts.",14,sub,6);
         alertButton=button(alerts,"Share notifications",false,()->{
             if(shareAlerts){setSharing(false);return;}
             if(Alerts.instance==null){
@@ -177,7 +183,7 @@ public class Main extends Activity {
                     try{startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}catch(Exception e){tip("Notification access unavailable.");}
                 },()->{});return;
             }
-            approve("Share new notifications?","New app alerts may include private messages and sensitive codes. They will be visible in this Mac tab until disconnected. You can stop sharing at any time.","Share",()->setSharing(true),()->{});
+            approve("Share new notifications?","Current and new alerts may include private messages and sensitive codes. They will be visible in this Mac tab until disconnected. You can stop sharing at any time.","Share",()->setSharing(true),()->{});
         });
         if(resumed)try{
             startForegroundService(new Intent(this,Session.class).setAction("session"));
@@ -187,8 +193,10 @@ public class Main extends Activity {
     }
     void setSharing(boolean enabled){
         shareAlerts=enabled;
+        if(peer!=null)peer.send(packet("alerts","enabled",enabled));
+        if(enabled&&Alerts.instance!=null)Alerts.instance.snapshot();
         if(!enabled&&Alerts.instance!=null)Alerts.instance.clear();
-        alertState.setText(enabled?"Sharing new alerts with this Mac.":"Sharing is off. Only new alerts are sent.");
+        alertState.setText(enabled?"Sharing current and new alerts with this Mac.":"Sharing is off. Enable to show current and new alerts.");
         alertButton.setText(enabled?"Stop notification sharing":"Share notifications");
     }
     void note(){
@@ -236,6 +244,9 @@ public class Main extends Activity {
             case "file":transfer.incoming(p);break;
             case "end":transfer.finish(p);break;
             case "accept":case "saved":case "decline":transfer.respond(p);break;
+            case "syncRequest":sync.request();break;
+            case "syncOff":sync.stop();break;
+            case "clip":sync.receive(value);break;
             case "note":inbox.setText(value);inbox.setTag(true);message("Text received on Android.");tip("New text from Mac.");break;
             case "reply":if(shareAlerts&&Alerts.instance!=null)Alerts.instance.reply(this,p);break;
             case "stop":stopVideo();break;
@@ -261,6 +272,7 @@ public class Main extends Activity {
     }
     void disconnect(String reason){
         if(approval!=null)approval.dismiss();
+        if(sync!=null){sync.stop();sync=null;}
         quiet();shareAlerts=false;if(Alerts.instance!=null)Alerts.instance.clear();
         if(peer!=null)peer.close();peer=null;
         if(inbox!=null){inbox.setText("");inbox=null;}

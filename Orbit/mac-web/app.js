@@ -1,8 +1,31 @@
+import {clipboard} from './sync.js';
 import {Link,paint} from './link.js';
 const $=id=>document.getElementById(id), text=(id,value)=>$(id).textContent=value;
 const el=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
 for(const i of document.querySelectorAll('[data-i]'))i.innerHTML='<svg aria-hidden="true"><use href="/icons.svg#'+i.dataset.i+'"/></svg>';
 let link,clock,retry,notice,outgoing,incoming,urls=[],queue=[],held=0;
+const sync=clipboard($('syncButton'),$('syncStatus'),p=>link.send(p),on=>$('stopSync').hidden=!on);
+$('stopSync').onclick=()=>$('syncButton').click();
+let banners=false;
+const live=new Map();
+function clearBanners(){for(const n of live.values())n.close();live.clear()}
+$('banners').onclick=async()=>{
+  if(banners){banners=false;clearBanners()}
+  else if(!window.Notification||await Notification.requestPermission()!=='granted')return toast('Allow notifications in your browser and macOS settings.');
+  else if(link.connected)banners=true;
+  text('banners',banners?'Stop Mac banners':'Enable Mac banners');
+};
+const filterAlerts=()=>{for(const line of $('notices').children)line.hidden=!line.textContent.toLowerCase().includes($('searchAlerts').value.trim().toLowerCase())};
+$('searchAlerts').oninput=filterAlerts;
+function banner(p){
+  if(!banners||p.initial||document.hasFocus()&&!$('alerts').hidden)return;
+  try{
+    const n=new Notification('Orbit · '+p.app,{body:'New notification on Android',tag:p.id});
+    live.set(p.id,n);
+    n.onclick=()=>{window.focus();tab('alerts');n.close()};
+    n.onclose=()=>{if(live.get(p.id)===n)live.delete(p.id)};
+  }catch{toast('Mac banners are unavailable in this browser.')}
+}
 function toast(s){text('toast',s);$('toast').hidden=false;clearTimeout(notice);notice=setTimeout(()=>$('toast').hidden=true,4300)}
 function info(title,lines){
   text('infoTitle',title);
@@ -68,12 +91,14 @@ function start(){
   })}catch{status('Could not start pairing. Try again.')}
 }
 function reset(){
+  sync.reset();banners=false;clearBanners();text('banners','Enable Mac banners');
+  $('searchAlerts').value='';text('alertStatus','Waiting for phone approval.');
   link?.close();$('dash').hidden=$('disconnect').hidden=true;$('pair').hidden=$('apk').hidden=false;
   document.title='Orbit · Connect your Android';$('video').srcObject=null;
   for(const id of ['note','sms','number','file'])$(id).value='';
   for(const url of urls)URL.revokeObjectURL(url);
   $('transfers').replaceChildren(el('p','Files you share will appear here.'));
-  $('notes').replaceChildren(el('p','Use Send text in the Android app to share a note.'));
+  $('notes').replaceChildren(el('p','Use Send text manually in the Android app to share a note.'));
   $('notices').replaceChildren();urls=[];held=0;outgoing=incoming=null;queue=[];start();
 }
 $('refresh').onclick=start;
@@ -97,7 +122,7 @@ function displayVideo(on){
 $('video').onclick=()=>$('video').play();
 $('full').onclick=()=>{const v=$('video');if(v.requestFullscreen)v.requestFullscreen().catch(()=>toast('Full screen unavailable.'));else v.webkitEnterFullscreen?.()};
 $('stop').onclick=()=>link.send({t:'stop'});
-$('clear').onclick=()=>{$('badge').hidden=true;$('notices').replaceChildren(el('p','No new alerts. Enable notification sharing on your phone.'))};
+$('clear').onclick=()=>{clearBanners();$('badge').hidden=true;$('notices').replaceChildren(el('p','No alerts to show.'))};
 for(const n of document.querySelectorAll('[data-cmd]'))n.onclick=()=>link.send({t:n.dataset.cmd});
 $('sendNote').onclick=()=>{
   if(!$('note').value.trim())return toast('Enter some text first.');
@@ -151,8 +176,16 @@ function receive(p){
     case 'bye':reset();toast('Phone disconnected.');break;
     case 'message':toast(p.text);break;
     case 'video':displayVideo(p.active);break;
-    case 'alert':{
+    case 'features':case 'clip':case 'clipReady':case 'sync':sync.receive(p);break;
+    case 'alerts':
+      text('alertStatus',p.enabled?'Sharing current and new alerts.':'Sharing is off.');
+      if(!p.enabled)$('clear').click();break;
+    case 'remove':case 'alert':{
+      const old=Array.from($('notices').children).find(n=>n.dataset.key===p.id);
+      old?.remove();
+      if(p.t==='remove'){live.get(p.id)?.close();break}
       const {line}=row('notices',p.app+' · '+p.title,p.text);
+      line.dataset.key=p.id;filterAlerts();banner(p);
       if(p.reply)action(line,'Reply',()=>{
         const value=prompt('Reply to '+p.title);
         if(value?.trim())link.send({t:'reply',id:p.id,text:value.slice(0,1500)});
@@ -179,7 +212,13 @@ function receive(p){
     case 'end':{
       if(!incoming||incoming.id!==p.id||incoming.count!==incoming.size)throw Error();
       const a=el('a','Save');a.className='btn';a.download=incoming.name;
-      a.href=URL.createObjectURL(new Blob(incoming.chunks,{type:'application/octet-stream'}));
+      const mime=({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4'})[incoming.name.split('.').pop().toLowerCase()];
+      a.href=URL.createObjectURL(new Blob(incoming.chunks,{type:typeof mime==='string'?mime:'application/octet-stream'}));
+      if(typeof mime==='string'){
+        const kind=mime.split('/')[0],player=el(kind==='image'?'img':kind,'');
+        player.className='preview';player.controls=true;player.preload='metadata';player.alt=incoming.name;
+        player.src=a.href;incoming.detail.parentElement.append(player);
+      }
       urls.push(a.href);held+=incoming.size;incoming.line.append(a);
       incoming.detail.textContent='Received · '+size(incoming.size)+' · Save before disconnecting';
       link.send({t:'saved',id:p.id});incoming=null;toast('File received in File transfer.');break;
